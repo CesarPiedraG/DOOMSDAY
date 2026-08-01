@@ -1,0 +1,179 @@
+// ==========================================================
+// DOOMSDAY COMPETENCIA RECLUTAMIENTO CROFI
+// ==========================================================
+
+// ---------------- MOTORES (L298N) ----------------
+const int IN1 = 13;
+const int IN2 = 12;
+const int IN3 = 11;
+const int IN4 = 10;
+
+// ---------------- ULTRASONICO --------------------
+const int trig = 2;
+const int echo = 3;
+
+// ---------- SENSOR INFRARROJO TRASERO ----------
+const int infra = 7;
+
+// Distancia máxima de ataque (cm)
+const int DISTANCIA_ATAQUE = 25;
+
+void setup() {
+
+  // Configuración de motores
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  // Configuración del ultrasónico
+  pinMode(trig, OUTPUT);
+  pinMode(echo, INPUT);
+
+  // Configuración del sensor de línea
+  pinMode(infra, INPUT);
+
+  // Asegurar motores apagados
+  detener();
+
+  // Espera reglamentaria
+  delay(5000);
+
+  // ===================================================
+  // ATAQUE INICIAL
+  // Los robots comienzan entre 7 y 12 cm.
+  // Se intenta contactar inmediatamente.
+  // ===================================================
+
+  avanzarAdelante();
+  delay(300);
+
+}
+
+void loop() {
+
+  // ===================================================
+  // PRIORIDAD 1
+  // EVITAR SALIR DEL DOHYO
+  // Si el sensor trasero detecta blanco,
+  // significa que la parte trasera llegó al borde.
+  // ===================================================
+
+  if (digitalRead(infra) == LOW) {
+
+    avanzarAdelante();
+    delay(220);
+
+    giraDerecha();
+    delay(180);
+
+    return;
+  }
+
+  // ===================================================
+  // PRIORIDAD 2
+  // BUSCAR AL RIVAL
+  // ===================================================
+
+  long distancia = medirDistancia();
+
+  if (distancia >= 3 && distancia <= DISTANCIA_ATAQUE) {
+
+    // Rival detectado
+    avanzarAdelante();
+
+  } else {
+
+    // No hay rival
+    buscar();
+
+  }
+
+}
+
+// ===================================================
+// MEDIR DISTANCIA
+// ===================================================
+
+long medirDistancia() {
+
+  digitalWrite(trig, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trig, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(trig, LOW);
+
+  // Timeout reducido
+  long duracion = pulseIn(echo, HIGH, 3500);
+
+  if (duracion == 0)
+    return 999;
+
+  return duracion * 0.034 / 2;
+}
+
+// ===================================================
+// MOVIMIENTOS
+// ===================================================
+
+void avanzarAdelante() {
+
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void avanzarAtras() {
+
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}
+
+void giraDerecha() {
+
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}
+
+void giraIzquierda() {
+
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void detener() {
+
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+}
+
+// ===================================================
+// BUSQUEDA DEL RIVAL
+// Giro amplio para cubrir más superficie
+// ===================================================
+
+void buscar() {
+
+    giraDerecha();
+    delay(80);
+
+    detener();
+    delay(10);
+
+}

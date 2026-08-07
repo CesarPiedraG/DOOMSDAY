@@ -1,0 +1,115 @@
+// ROBOT SUMO COMPETENCIA CROFI - Versión Optimizada
+
+// Pines de control de motores (Puente H L298N o L293D)
+const int IN1 = 13;
+const int IN2 = 12;
+const int IN3 = 11;
+const int IN4 = 10;
+
+// Pines del sensor Ultrasónico
+const int trig = 2;
+const int echo = 3;
+
+// Pines de los sensores Infrarrojos (Línea de borde)
+const int infraDer = 7;
+
+void setup() {
+  // Configuración de pines de motores
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  
+  // Configuración de sensores
+  pinMode(trig, OUTPUT);
+  pinMode(echo, INPUT);
+  pinMode(infraIzq, INPUT);
+  pinMode(infraDer, INPUT);
+
+  // Asegurar que los motores estén detenidos al encender
+  detener();
+
+  // RETARDO OBLIGATORIO DE COMPETENCIA (5 SEGUNDOS)
+  delay(5000); 
+}
+
+void loop() {
+
+  avanzarAdelante();
+  delay(400);
+  // 1. PRIORIDAD ABSOLUTA: Verificar sensores de borde (Línea blanca)
+  // Asumiendo lectura LOW (0) al detectar la línea blanca
+
+  int lineaDer = digitalRead(infraDer);
+
+  if (lineaDer == LOW) {
+    // Reacción inmediata ante la línea sin interrupciones
+    detener();
+    delay(100);
+    avanzarAdelante();
+    delay(500); // Breve avance para alejarse del borde
+
+  // 2. BÚSQUEDA Y ATAQUE: Medir distancia al oponente
+  long distancia = medirDistancia();
+
+  // Si detecta un objetivo válido dentro de un rango razonable (p. ej. entre 2 y 40 cm)
+  if (distancia > 2 && distancia <= 35) {
+    avanzarAdelante();// Empujar a máxima velocidad
+    delay(500);
+  } else {
+    giraDerecha();// Buscar al rival girando sobre su propio eje
+    Delay(300);
+  }
+}
+
+// Función para medir distancia en cm con el ultrasónico
+long medirDistancia() {
+  digitalWrite(trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  
+  // Timeout de 20ms (~3.4 metros máx) para no bloquear el código si no hay eco
+  long duracion = pulseIn(echo, HIGH, 20000); 
+  if (duracion == 0) return 999; // Si falla la lectura, retorna un valor lejano
+  
+  long distanciaCm = duracion * 0.034 / 2;
+  return distanciaCm;
+}
+
+// FUNCIONES DE MOVIMIENTO CONTINUO (Sin delay interno para permitir reacción)
+void avanzarAdelante() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void avanzarAtras() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}
+
+void giraDerecha() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}
+
+void giraIzquierda() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void detener() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+}
